@@ -17,6 +17,10 @@ installable as a PWA. Amounts are shown in BDT (৳).
   - **Adjusted daily**: what's left for the cycle (as of the start of today) ÷ days remaining, so overspending
     earlier in the cycle lowers your allowance, and underspending raises it
   - **Remaining for the cycle** with a progress bar
+- **Monthly plan** — a Plan tab replacing the spreadsheet: enter income, fixed expenses and investments/savings
+  for each cycle and see the **investable amount** (income − fixed), **remaining** (after investments) and the
+  resulting **daily budget**. Every month is kept, so you can browse past plans; a new month can be copied from the
+  previous one. Line items are editable, and one tap sets the remaining amount as your cycle budget.
 - **Light & dark mode**, installable to your home screen (PWA manifest + offline-capable service worker).
 - **Backup** — export/import all data as JSON from the Budget tab.
 

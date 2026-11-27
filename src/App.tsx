@@ -5,14 +5,16 @@ import { applyUpdate, SW_UPDATE_EVENT } from './registerSW'
 import { useStore } from './store'
 import { EditSheet } from './components/EditSheet'
 import { HistoryView } from './components/HistoryView'
+import { PlanView } from './components/PlanView'
 import { SettingsView } from './components/SettingsView'
 import { TodayView } from './components/TodayView'
 
-type Tab = 'today' | 'history' | 'settings'
+type Tab = 'today' | 'history' | 'plan' | 'settings'
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'today', label: 'Today', icon: 'M3 12l9-9 9 9M5 10v10h14V10' },
   { id: 'history', label: 'History', icon: 'M12 7v5l3 3M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0' },
+  { id: 'plan', label: 'Plan', icon: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3' },
   {
     id: 'settings',
     label: 'Budget',
@@ -98,6 +100,7 @@ export default function App() {
           />
         )}
         {tab === 'history' && <HistoryView store={store} today={today} onEdit={setEditing} />}
+        {tab === 'plan' && <PlanView store={store} today={today} notify={notify} />}
         {tab === 'settings' && <SettingsView store={store} today={today} notify={notify} />}
       </main>
 
