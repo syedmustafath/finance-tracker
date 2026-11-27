@@ -3,6 +3,8 @@ import { toISODate, type Expense } from './budget'
 import { money } from './format'
 import { applyUpdate, SW_UPDATE_EVENT } from './registerSW'
 import { useStore } from './store'
+import { useAuth } from './useAuth'
+import { AuthView } from './components/AuthView'
 import { EditSheet } from './components/EditSheet'
 import { HistoryView } from './components/HistoryView'
 import { PlanView } from './components/PlanView'
@@ -49,7 +51,14 @@ interface Toast {
 }
 
 export default function App() {
-  const store = useStore()
+  const { session, loading } = useAuth()
+  if (loading) return null
+  if (!session) return <AuthView />
+  return <Main userId={session.user.id} />
+}
+
+function Main({ userId }: { userId: string }) {
+  const store = useStore(userId)
   const today = useToday()
   const [tab, setTab] = useState<Tab>('today')
   const [editing, setEditing] = useState<Expense | null>(null)
@@ -76,6 +85,16 @@ export default function App() {
     return () => window.removeEventListener(SW_UPDATE_EVENT, onUpdateReady)
   }, [])
 
+  // Surface failed saves (the store re-syncs from the database itself)
+  const { error: storeError, clearError } = store
+  useEffect(() => {
+    if (!storeError) return
+    window.clearTimeout(toastTimer.current)
+    setToast({ message: `Couldn't save: ${storeError}` })
+    toastTimer.current = window.setTimeout(() => setToast(null), 6000)
+    clearError()
+  }, [storeError, clearError])
+
   const closeSheet = useCallback(() => setEditing(null), [])
 
   return (
@@ -90,6 +109,10 @@ export default function App() {
       </header>
 
       <main className="content">
+        {!store.ready ? (
+          <p className="muted empty">Loading…</p>
+        ) : (
+          <>
         {tab === 'today' && (
           <TodayView
             store={store}
@@ -102,6 +125,8 @@ export default function App() {
         {tab === 'history' && <HistoryView store={store} today={today} onEdit={setEditing} />}
         {tab === 'plan' && <PlanView store={store} today={today} notify={notify} />}
         {tab === 'settings' && <SettingsView store={store} today={today} notify={notify} />}
+          </>
+        )}
       </main>
 
       <nav className="tabbar" aria-label="Sections">

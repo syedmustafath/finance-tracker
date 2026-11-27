@@ -22,10 +22,23 @@ installable as a PWA. Amounts are shown in BDT (৳).
   resulting **daily budget**. Every month is kept, so you can browse past plans; a new month can be copied from the
   previous one. Line items are editable, and one tap sets the remaining amount as your cycle budget.
 - **Light & dark mode**, installable to your home screen (PWA manifest + offline-capable service worker).
-- **Backup** — export/import all data as JSON from the Budget tab.
+- **Backup** — export/import all data as JSON from the Budget tab (import replaces what's in your account).
 
-Data is stored locally in the browser (`localStorage`), so nothing leaves your device. Use export/import to move
-data between devices.
+Data lives in a [Supabase](https://supabase.com) Postgres database behind email/password sign-in, so it is the same on
+every device. Row level security means each account can only read and write its own rows.
+
+## Supabase setup
+
+1. Create a project at supabase.com.
+2. In **SQL Editor**, run `supabase/schema.sql` (tables + row level security policies).
+3. In **Project Settings → API**, copy the project URL and the `anon` key into `.env.local` (see `.env.example`):
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. On Vercel, add the same two variables under
+   Project Settings → Environment Variables and redeploy.
+4. Open the app and create your account. Then, since this is a personal app, turn off
+   **Authentication → Sign In / Providers → Allow new users to sign up** so nobody else can register.
+   (Email confirmation is on by default; you can turn it off in the same place if you don't want the email step.)
+5. If this browser still has data from the old local-only version, the Budget tab shows an
+   **Upload to my account** button.
 
 ## Development
 

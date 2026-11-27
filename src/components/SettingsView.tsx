@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { cycleFor, round2 } from '../budget'
 import { money } from '../format'
-import type { Store } from '../store'
+import { clearLegacyData, legacyBackupJson, type Store } from '../store'
+import { supabase } from '../supabase'
 
 interface Props {
   store: Store
@@ -14,6 +15,7 @@ export function SettingsView({ store, today, notify }: Props) {
   const [budget, setBudget] = useState(settings.monthlyBudget ? String(settings.monthlyBudget) : '')
   const [cycleDay, setCycleDay] = useState(String(settings.cycleStartDay))
   const fileInput = useRef<HTMLInputElement>(null)
+  const [legacy, setLegacy] = useState(() => legacyBackupJson())
 
   const parsedBudget = Number(budget)
   const budgetValid = budget.trim() !== '' && Number.isFinite(parsedBudget) && parsedBudget >= 0
@@ -43,9 +45,21 @@ export function SettingsView({ store, today, notify }: Props) {
     URL.revokeObjectURL(url)
   }
 
+  async function uploadLegacy() {
+    if (!legacy) return
+    try {
+      const count = await store.importData(legacy)
+      clearLegacyData()
+      setLegacy(null)
+      notify(`Uploaded ${count} expenses from this device`)
+    } catch (err) {
+      notify(`Upload failed: ${(err as Error).message}`)
+    }
+  }
+
   async function importFile(file: File) {
     try {
-      const count = store.importData(await file.text())
+      const count = await store.importData(await file.text())
       notify(`Imported ${count} expenses`)
     } catch (err) {
       notify(`Import failed: ${(err as Error).message}`)
@@ -111,10 +125,29 @@ export function SettingsView({ store, today, notify }: Props) {
         </form>
       </section>
 
+      {legacy && (
+        <section className="card">
+          <h2 className="card-title">Data found on this device</h2>
+          <p className="muted small">
+            This browser still holds expenses and plans saved before Spendwise moved to the cloud. Uploading replaces
+            what's in your account with them.
+          </p>
+          <button
+            className="btn primary"
+            onClick={() => {
+              if (confirm('Upload the data saved on this device? This replaces your current cloud data.')) uploadLegacy()
+            }}
+          >
+            Upload to my account
+          </button>
+        </section>
+      )}
+
       <section className="card">
         <h2 className="card-title">Your data</h2>
         <p className="muted small">
-          Everything is stored on this device only. Export a backup to move it to another device.
+          Everything is saved to your account, so it's the same on every device you sign in on. You can still export a
+          backup file.
         </p>
         <div className="row">
           <button className="btn secondary grow" onClick={exportFile}>
@@ -124,6 +157,9 @@ export function SettingsView({ store, today, notify }: Props) {
             Import backup
           </button>
         </div>
+        <button className="btn ghost" onClick={() => supabase.auth.signOut()}>
+          Sign out
+        </button>
         <input
           ref={fileInput}
           type="file"
@@ -131,7 +167,7 @@ export function SettingsView({ store, today, notify }: Props) {
           hidden
           onChange={(e) => {
             const f = e.target.files?.[0]
-            if (f && confirm('Importing replaces all current expenses. Continue?')) importFile(f)
+            if (f && confirm('Importing replaces all current expenses and plans. Continue?')) importFile(f)
             e.target.value = ''
           }}
         />
