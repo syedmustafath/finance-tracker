@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import { cycleFor, round2 } from '../budget'
 import { money } from '../format'
 import { clearLegacyData, legacyBackupJson, type Store } from '../store'
-import { supabase } from '../supabase'
 
 interface Props {
   store: Store
@@ -130,15 +129,15 @@ export function SettingsView({ store, today, notify }: Props) {
           <h2 className="card-title">Data found on this device</h2>
           <p className="muted small">
             This browser still holds expenses and plans saved before Spendwise moved to the cloud. Uploading replaces
-            what's in your account with them.
+            what's in the database with them.
           </p>
           <button
             className="btn primary"
             onClick={() => {
-              if (confirm('Upload the data saved on this device? This replaces your current cloud data.')) uploadLegacy()
+              if (confirm('Upload the data saved on this device? This replaces the current data in the database.')) uploadLegacy()
             }}
           >
-            Upload to my account
+            Upload to the database
           </button>
         </section>
       )}
@@ -146,7 +145,7 @@ export function SettingsView({ store, today, notify }: Props) {
       <section className="card">
         <h2 className="card-title">Your data</h2>
         <p className="muted small">
-          Everything is saved to your account, so it's the same on every device you sign in on. You can still export a
+          Everything is saved to your Supabase database, so it's the same on every device. You can still export a
           backup file.
         </p>
         <div className="row">
@@ -157,9 +156,6 @@ export function SettingsView({ store, today, notify }: Props) {
             Import backup
           </button>
         </div>
-        <button className="btn ghost" onClick={() => supabase.auth.signOut()}>
-          Sign out
-        </button>
         <input
           ref={fileInput}
           type="file"

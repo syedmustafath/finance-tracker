@@ -3,8 +3,8 @@ import { toISODate, type Expense } from './budget'
 import { money } from './format'
 import { applyUpdate, SW_UPDATE_EVENT } from './registerSW'
 import { useStore } from './store'
-import { useAuth } from './useAuth'
-import { AuthView } from './components/AuthView'
+import { SetupView } from './components/SetupView'
+import { supabaseConfigured } from './supabase'
 import { EditSheet } from './components/EditSheet'
 import { HistoryView } from './components/HistoryView'
 import { PlanView } from './components/PlanView'
@@ -51,14 +51,11 @@ interface Toast {
 }
 
 export default function App() {
-  const { session, loading } = useAuth()
-  if (loading) return null
-  if (!session) return <AuthView />
-  return <Main userId={session.user.id} />
+  return supabaseConfigured ? <Main /> : <SetupView />
 }
 
-function Main({ userId }: { userId: string }) {
-  const store = useStore(userId)
+function Main() {
+  const store = useStore()
   const today = useToday()
   const [tab, setTab] = useState<Tab>('today')
   const [editing, setEditing] = useState<Expense | null>(null)

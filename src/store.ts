@@ -37,8 +37,7 @@ const fromRow = (r: ExpenseRow): Expense => ({
   createdAt: Number(r.created_at),
 })
 
-const toRow = (userId: string, e: Expense) => ({
-  user_id: userId,
+const toRow = (e: Expense) => ({
   id: e.id,
   date: e.date,
   amount: e.amount,
@@ -73,7 +72,7 @@ export function clearLegacyData() {
   }
 }
 
-export function useStore(userId: string) {
+export function useStore() {
   const [expenses, setExpensesState] = useState<Expense[]>([])
   const [settings, setSettingsState] = useState<Settings>(DEFAULT_SETTINGS)
   const [plans, setPlansState] = useState<MonthPlan[]>([])
@@ -120,7 +119,7 @@ export function useStore(userId: string) {
     return () => {
       cancelled = true
     }
-  }, [load, userId])
+  }, [load])
 
   /** Awaits a write; on failure surfaces the error and re-syncs from the database so the screen isn't lying */
   const write = useCallback(
@@ -140,9 +139,9 @@ export function useStore(userId: string) {
     (e: Omit<Expense, 'id' | 'createdAt'>) => {
       const full: Expense = { ...e, id: newId(), createdAt: Date.now() }
       setExpenses([...expensesRef.current, full])
-      write(supabase.from('expenses').insert(toRow(userId, full)))
+      write(supabase.from('expenses').insert(toRow(full)))
     },
-    [setExpenses, write, userId],
+    [setExpenses, write],
   )
 
   const updateExpense = useCallback(
@@ -171,9 +170,9 @@ export function useStore(userId: string) {
     (e: Expense) => {
       if (expensesRef.current.some((x) => x.id === e.id)) return
       setExpenses([...expensesRef.current, e])
-      write(supabase.from('expenses').upsert(toRow(userId, e), { onConflict: 'user_id,id' }))
+      write(supabase.from('expenses').upsert(toRow(e), ))
     },
-    [setExpenses, write, userId],
+    [setExpenses, write],
   )
 
   // ---- settings ----
@@ -184,14 +183,14 @@ export function useStore(userId: string) {
       setSettingsState(next)
       write(
         supabase.from('settings').upsert({
-          user_id: userId,
+            id: 1,
           monthly_budget: next.monthlyBudget,
           cycle_start_day: next.cycleStartDay,
           updated_at: new Date().toISOString(),
         }),
       )
     },
-    [write, userId],
+    [write],
   )
 
   // ---- monthly plans (saved a moment after the last edit, so typing doesn't write on every keystroke) ----
@@ -206,10 +205,10 @@ export function useStore(userId: string) {
       write(
         supabase
           .from('plan_months')
-          .upsert({ user_id: userId, month, items: plan.items, updated_at: new Date().toISOString() }),
+          .upsert({ month, items: plan.items, updated_at: new Date().toISOString() }),
       )
     },
-    [write, userId],
+    [write],
   )
 
   const flushPlans = useCallback(() => {
@@ -245,10 +244,10 @@ export function useStore(userId: string) {
       const items = from === 'previous' && prev ? cloneItems(prev.items, newId) : templateItems(newId)
       setPlans([...list, { month, items }])
       write(
-        supabase.from('plan_months').upsert({ user_id: userId, month, items, updated_at: new Date().toISOString() }),
+        supabase.from('plan_months').upsert({ month, items, updated_at: new Date().toISOString() }),
       )
     },
-    [setPlans, write, userId],
+    [setPlans, write],
   )
 
   const updatePlanItem = useCallback(
@@ -326,29 +325,27 @@ export function useStore(userId: string) {
       const check = (r: { error: { message: string } | null }) => {
         if (r.error) throw new Error(r.error.message)
       }
-      check(await supabase.from('expenses').delete().eq('user_id', userId))
+      check(await supabase.from('expenses').delete().not('id', 'is', null))
       for (let i = 0; i < valid.length; i += CHUNK) {
         check(
           await supabase
             .from('expenses')
-            .upsert(valid.slice(i, i + CHUNK).map((e) => toRow(userId, { ...e, note: e.note ?? '', category: e.category ?? 'other', createdAt: e.createdAt ?? Date.now() })), {
-              onConflict: 'user_id,id',
-            }),
+            .upsert(valid.slice(i, i + CHUNK).map((e) => toRow({ ...e, note: e.note ?? '', category: e.category ?? 'other', createdAt: e.createdAt ?? Date.now() })), ),
         )
       }
       // Backups made before monthly plans existed have none: keep the plans already stored.
       if (Array.isArray(data.plans)) {
-        check(await supabase.from('plan_months').delete().eq('user_id', userId))
+        check(await supabase.from('plan_months').delete().not('month', 'is', null))
         if (validPlans.length)
-          check(await supabase.from('plan_months').upsert(validPlans.map((p) => ({ user_id: userId, ...p }))))
+          check(await supabase.from('plan_months').upsert(validPlans))
       }
       if (data.settings) {
         const merged = { ...DEFAULT_SETTINGS, ...data.settings }
         merged.cycleStartDay = Math.min(31, Math.max(1, Math.round(merged.cycleStartDay) || 1))
         check(
           await supabase.from('settings').upsert({
-            user_id: userId,
-            monthly_budget: merged.monthlyBudget,
+            id: 1,
+              monthly_budget: merged.monthlyBudget,
             cycle_start_day: merged.cycleStartDay,
           }),
         )
@@ -356,7 +353,7 @@ export function useStore(userId: string) {
       await load()
       return valid.length
     },
-    [userId, load],
+    [load],
   )
 
   return {
