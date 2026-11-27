@@ -170,7 +170,7 @@ export function useStore() {
     (e: Expense) => {
       if (expensesRef.current.some((x) => x.id === e.id)) return
       setExpenses([...expensesRef.current, e])
-      write(supabase.from('expenses').upsert(toRow(e), ))
+      write(supabase.from('expenses').upsert(toRow(e)))
     },
     [setExpenses, write],
   )
@@ -183,7 +183,7 @@ export function useStore() {
       setSettingsState(next)
       write(
         supabase.from('settings').upsert({
-            id: 1,
+          id: 1,
           monthly_budget: next.monthlyBudget,
           cycle_start_day: next.cycleStartDay,
           updated_at: new Date().toISOString(),
@@ -345,7 +345,7 @@ export function useStore() {
         check(
           await supabase.from('settings').upsert({
             id: 1,
-              monthly_budget: merged.monthlyBudget,
+            monthly_budget: merged.monthlyBudget,
             cycle_start_day: merged.cycleStartDay,
           }),
         )
