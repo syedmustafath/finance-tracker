@@ -40,6 +40,8 @@ export function PlanView({ store, today, notify }: Props) {
   const { plans, settings } = store
   const currentMonth = useMemo(() => planMonthOf(cycleFor(today, settings.cycleStartDay)), [today, settings.cycleStartDay])
   const [month, setMonth] = useState(currentMonth)
+  // set when the user taps "+ Add" so the freshly created blank row grabs focus
+  const [focusBlank, setFocusBlank] = useState(false)
   useEffect(() => setMonth(currentMonth), [settings.cycleStartDay]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cycle = useMemo(() => cycleForPlanMonth(month, settings.cycleStartDay), [month, settings.cycleStartDay])
@@ -148,6 +150,7 @@ export function PlanView({ store, today, notify }: Props) {
                 <PlanRow
                   key={item.id}
                   item={item}
+                  autoFocus={focusBlank && item.label === ''}
                   onLabel={(l) => store.updatePlanItem(month, item.id, { label: l })}
                   onAmount={(a) => store.updatePlanItem(month, item.id, { amount: a })}
                   onDelete={() => {
@@ -158,7 +161,10 @@ export function PlanView({ store, today, notify }: Props) {
                 />
               ))}
             </ul>
-            <button className="btn ghost small plan-add" onClick={() => store.addPlanItem(month, s.id)}>
+            <button className="btn ghost small plan-add" onClick={() => {
+                setFocusBlank(true)
+                store.addPlanItem(month, s.id)
+              }}>
               + Add {s.id === 'income' ? 'income' : s.id === 'fixed' ? 'expense' : 'investment'}
             </button>
           </section>
@@ -170,11 +176,13 @@ export function PlanView({ store, today, notify }: Props) {
 
 function PlanRow({
   item,
+  autoFocus,
   onLabel,
   onAmount,
   onDelete,
 }: {
   item: PlanItem
+  autoFocus: boolean
   onLabel: (label: string) => void
   onAmount: (amount: number) => void
   onDelete: () => void
@@ -185,6 +193,7 @@ function PlanRow({
         className="field plan-label"
         value={item.label}
         placeholder="Name"
+        autoFocus={autoFocus}
         aria-label="Item name"
         onChange={(e) => onLabel(e.target.value)}
       />
