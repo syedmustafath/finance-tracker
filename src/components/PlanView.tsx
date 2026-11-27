@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { cycleFor, round2 } from '../budget'
 import { cycleLabel, money } from '../format'
-import { cycleForPlanMonth, PLAN_SECTIONS, planMonthOf, planTotals, shiftMonth, type PlanItem } from '../plan'
-import type { Store } from '../store'
+import { cloneItems, cycleForPlanMonth, PLAN_SECTIONS, planMonthOf, planTotals, shiftMonth, type PlanItem } from '../plan'
+import { newId, type Store } from '../store'
 
 interface Props {
   store: Store
@@ -47,7 +47,11 @@ export function PlanView({ store, today, notify }: Props) {
   const cycle = useMemo(() => cycleForPlanMonth(month, settings.cycleStartDay), [month, settings.cycleStartDay])
   const plan = plans.find((p) => p.month === month)
   const totals = useMemo(() => planTotals(plan?.items ?? []), [plan])
-  const hasEarlier = plans.some((p) => p.month < month)
+  const earlier = plans.filter((p) => p.month < month).sort((a, b) => (a.month < b.month ? 1 : -1))[0]
+  const hasEarlier = !!earlier
+  const earlierName = earlier
+    ? cycleForPlanMonth(earlier.month, settings.cycleStartDay).start.toLocaleDateString(undefined, { month: 'long' })
+    : ''
 
   const totalDays = Math.round((cycle.end.getTime() - cycle.start.getTime()) / 86_400_000) + 1
   const daily = round2(Math.max(0, totals.remaining) / totalDays)
@@ -80,10 +84,13 @@ export function PlanView({ store, today, notify }: Props) {
         {nav}
         <section className="card empty-budget">
           <h2>No plan for {heading} yet</h2>
-          <p className="muted">Record your income, fixed expenses and what you put aside.</p>
+          <p className="muted">
+            Record your income, fixed expenses and what you put aside.
+            {hasEarlier && ' Copying keeps last month\'s fixed expenses and investments to edit, with income left blank.'}
+          </p>
           {hasEarlier && (
             <button className="btn primary" onClick={() => store.createPlan(month, 'previous')}>
-              Copy from previous month
+              Copy fixed expenses from {earlierName}
             </button>
           )}
           <button
@@ -161,6 +168,20 @@ export function PlanView({ store, today, notify }: Props) {
                 />
               ))}
             </ul>
+            {s.id === 'fixed' && earlier && (
+              <button
+                className="btn ghost small plan-add"
+                onClick={() => {
+                  const before = plan.items.filter((i) => i.section === 'fixed')
+                  const copied = cloneItems(earlier.items, newId).filter((i) => i.section === 'fixed')
+                  if (before.some((i) => i.amount !== 0) && !confirm(`Replace this month's fixed expenses with ${earlierName}'s?`)) return
+                  store.replacePlanSection(month, 'fixed', copied)
+                  notify(`Copied fixed expenses from ${earlierName}`, () => store.replacePlanSection(month, 'fixed', before))
+                }}
+              >
+                Copy from {earlierName}
+              </button>
+            )}
             <button className="btn ghost small plan-add" onClick={() => {
                 setFocusBlank(true)
                 store.addPlanItem(month, s.id)

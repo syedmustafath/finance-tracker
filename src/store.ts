@@ -30,7 +30,7 @@ function usePersistent<T>(key: string, fallback: T) {
   return [value, setValue] as const
 }
 
-const newId = () =>
+export const newId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -78,6 +78,19 @@ export function useStore() {
 
   const deletePlanItem = useCallback(
     (month: string, id: string) => editPlan(month, (items) => items.filter((i) => i.id !== id)),
+    [editPlan],
+  )
+
+  /** Replaces one section of a month's plan, e.g. to re-copy fixed expenses from last month (or to undo that) */
+  const replacePlanSection = useCallback(
+    (month: string, section: PlanSection, rows: PlanItem[]) =>
+      editPlan(month, (items) => {
+        const at = items.findIndex((i) => i.section === section)
+        const rest = items.filter((i) => i.section !== section)
+        const next = [...rest]
+        next.splice(at === -1 ? next.length : at, 0, ...rows)
+        return next
+      }),
     [editPlan],
   )
 
@@ -164,6 +177,7 @@ export function useStore() {
     addPlanItem,
     deletePlanItem,
     restorePlanItem,
+    replacePlanSection,
     exportData,
     importData,
   }

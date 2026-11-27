@@ -46,3 +46,13 @@ describe('plan months', () => {
     expect(shiftMonth('2026-01', -1)).toBe('2025-12')
   })
 })
+
+describe('cloneItems', () => {
+  it('keeps fixed and investment amounts, blanks income, and issues new ids', async () => {
+    const { cloneItems } = await import('./plan')
+    let n = 0
+    const out = cloneItems([item('income', 100), item('fixed', 50), item('invest', 20)], () => `new${++n}`)
+    expect(out.map((i) => i.amount)).toEqual([0, 50, 20])
+    expect(out.map((i) => i.id)).toEqual(['new1', 'new2', 'new3'])
+  })
+})

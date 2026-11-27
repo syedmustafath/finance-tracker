@@ -77,9 +77,11 @@ export function shiftMonth(month: string, delta: number): string {
   return monthKey(new Date(y, m - 1 + delta, 1))
 }
 
-/** Copies a plan's line items (with fresh ids) so a new month starts from the last one */
+/** Copies a plan's line items (with fresh ids) so a new month starts from the last one: fixed expenses and
+ * investments keep their amounts, income rows are kept blank. */
 export function cloneItems(items: PlanItem[], newId: () => string): PlanItem[] {
-  return items.map((i) => ({ ...i, id: newId() }))
+  // Income varies month to month (salary, bonuses), so keep its rows but not its amounts
+  return items.map((i) => ({ ...i, id: newId(), amount: i.section === 'income' ? 0 : i.amount }))
 }
 
 export function templateItems(newId: () => string): PlanItem[] {
