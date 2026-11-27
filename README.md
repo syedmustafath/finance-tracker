@@ -31,7 +31,7 @@ the data**. Keep the URL to yourself, or protect the deployment (e.g. Vercel's p
 ## Supabase setup
 
 1. Create a project at supabase.com.
-2. In **SQL Editor**, run `supabase/schema.sql` (tables + access policies).
+2. In **SQL Editor**, run `supabase/schema.sql` (creates the `spendwise_*` tables + access policies).
 3. In **Project Settings → API**, copy the project URL and the `anon` key into `.env.local` (see `.env.example`):
    `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. On Vercel, add the same two variables under
    Project Settings → Environment Variables and redeploy.

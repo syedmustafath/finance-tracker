@@ -96,9 +96,9 @@ export function useStore() {
 
   const load = useCallback(async () => {
     const [e, s, p] = await Promise.all([
-      supabase.from('expenses').select('id,date,amount,category,note,created_at').order('date').limit(100_000),
-      supabase.from('settings').select('monthly_budget,cycle_start_day').maybeSingle(),
-      supabase.from('plan_months').select('month,items').order('month'),
+      supabase.from('spendwise_expenses').select('id,date,amount,category,note,created_at').order('date').limit(100_000),
+      supabase.from('spendwise_settings').select('monthly_budget,cycle_start_day').maybeSingle(),
+      supabase.from('spendwise_plan_months').select('month,items').order('month'),
     ])
     const failure = e.error ?? s.error ?? p.error
     if (failure) {
@@ -139,7 +139,7 @@ export function useStore() {
     (e: Omit<Expense, 'id' | 'createdAt'>) => {
       const full: Expense = { ...e, id: newId(), createdAt: Date.now() }
       setExpenses([...expensesRef.current, full])
-      write(supabase.from('expenses').insert(toRow(full)))
+      write(supabase.from('spendwise_expenses').insert(toRow(full)))
     },
     [setExpenses, write],
   )
@@ -150,7 +150,7 @@ export function useStore() {
       const { createdAt, ...rest } = patch
       write(
         supabase
-          .from('expenses')
+          .from('spendwise_expenses')
           .update(createdAt === undefined ? rest : { ...rest, created_at: createdAt })
           .eq('id', id),
       )
@@ -161,7 +161,7 @@ export function useStore() {
   const deleteExpense = useCallback(
     (id: string) => {
       setExpenses(expensesRef.current.filter((e) => e.id !== id))
-      write(supabase.from('expenses').delete().eq('id', id))
+      write(supabase.from('spendwise_expenses').delete().eq('id', id))
     },
     [setExpenses, write],
   )
@@ -170,7 +170,7 @@ export function useStore() {
     (e: Expense) => {
       if (expensesRef.current.some((x) => x.id === e.id)) return
       setExpenses([...expensesRef.current, e])
-      write(supabase.from('expenses').upsert(toRow(e)))
+      write(supabase.from('spendwise_expenses').upsert(toRow(e)))
     },
     [setExpenses, write],
   )
@@ -182,7 +182,7 @@ export function useStore() {
       settingsRef.current = next
       setSettingsState(next)
       write(
-        supabase.from('settings').upsert({
+        supabase.from('spendwise_settings').upsert({
           id: 1,
           monthly_budget: next.monthlyBudget,
           cycle_start_day: next.cycleStartDay,
@@ -204,7 +204,7 @@ export function useStore() {
       if (!plan) return
       write(
         supabase
-          .from('plan_months')
+          .from('spendwise_plan_months')
           .upsert({ month, items: plan.items, updated_at: new Date().toISOString() }),
       )
     },
@@ -244,7 +244,7 @@ export function useStore() {
       const items = from === 'previous' && prev ? cloneItems(prev.items, newId) : templateItems(newId)
       setPlans([...list, { month, items }])
       write(
-        supabase.from('plan_months').upsert({ month, items, updated_at: new Date().toISOString() }),
+        supabase.from('spendwise_plan_months').upsert({ month, items, updated_at: new Date().toISOString() }),
       )
     },
     [setPlans, write],
@@ -325,25 +325,25 @@ export function useStore() {
       const check = (r: { error: { message: string } | null }) => {
         if (r.error) throw new Error(r.error.message)
       }
-      check(await supabase.from('expenses').delete().not('id', 'is', null))
+      check(await supabase.from('spendwise_expenses').delete().not('id', 'is', null))
       for (let i = 0; i < valid.length; i += CHUNK) {
         check(
           await supabase
-            .from('expenses')
+            .from('spendwise_expenses')
             .upsert(valid.slice(i, i + CHUNK).map((e) => toRow({ ...e, note: e.note ?? '', category: e.category ?? 'other', createdAt: e.createdAt ?? Date.now() })), ),
         )
       }
       // Backups made before monthly plans existed have none: keep the plans already stored.
       if (Array.isArray(data.plans)) {
-        check(await supabase.from('plan_months').delete().not('month', 'is', null))
+        check(await supabase.from('spendwise_plan_months').delete().not('month', 'is', null))
         if (validPlans.length)
-          check(await supabase.from('plan_months').upsert(validPlans))
+          check(await supabase.from('spendwise_plan_months').upsert(validPlans))
       }
       if (data.settings) {
         const merged = { ...DEFAULT_SETTINGS, ...data.settings }
         merged.cycleStartDay = Math.min(31, Math.max(1, Math.round(merged.cycleStartDay) || 1))
         check(
-          await supabase.from('settings').upsert({
+          await supabase.from('spendwise_settings').upsert({
             id: 1,
             monthly_budget: merged.monthlyBudget,
             cycle_start_day: merged.cycleStartDay,
